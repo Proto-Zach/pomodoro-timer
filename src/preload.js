@@ -1,0 +1,31 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const call = async (channel, ...args) => {
+  const r = await ipcRenderer.invoke(channel, ...args);
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+};
+
+contextBridge.exposeInMainWorld('app', {
+  minimize: () => ipcRenderer.send('win:minimize'),
+  close: () => ipcRenderer.send('win:close'),
+  setAlwaysOnTop: (on) => ipcRenderer.send('win:alwaysOnTop', on),
+  setCompact: (on) => ipcRenderer.send('win:compact', on),
+  setProgress: (p, mode) => ipcRenderer.send('win:progress', p, mode),
+  setTitle: (t) => ipcRenderer.send('win:title', t),
+  notify: (title, body) => ipcRenderer.send('notify', title, body),
+  copy: (text) => ipcRenderer.send('clipboard', text),
+  tasks: {
+    list: () => call('tasks:list'),
+    add: (t) => call('tasks:add', t),
+    update: (id, c) => call('tasks:update', id, c),
+    remove: (id) => call('tasks:delete', id),
+    setActive: (id) => call('tasks:setActive', id),
+  },
+  sessions: {
+    log: (s) => call('sessions:log', s),
+    summary: (r) => call('sessions:summary', r),
+  },
+  mcpPaths: () => call('mcp:paths'),
+  onDataChanged: (fn) => ipcRenderer.on('data:changed', () => fn()),
+});

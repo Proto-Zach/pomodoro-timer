@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:" />
+  <title>Pomodoro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-segment="focus">
+  <header class="titlebar">
+    <span class="app-name">Pomodoro</span>
+    <div class="win-buttons">
+      <button id="pinBtn" class="icon-btn" title="Keep on top of other windows (T)" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>
+      </button>
+      <button id="compactBtn" class="icon-btn" title="Mini mode (M)">
+        <svg viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+      </button>
+      <button id="minBtn" class="icon-btn" title="Minimize"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="closeBtn" class="icon-btn close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Timer view -->
+    <section id="view-timer" class="view active">
+      <div class="segments" role="tablist">
+        <button data-seg="focus" class="seg-btn">Focus</button>
+        <button data-seg="short" class="seg-btn">Short break</button>
+        <button data-seg="long" class="seg-btn">Long break</button>
+      </div>
+
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 200 200">
+          <circle class="ring-track" cx="100" cy="100" r="88" />
+          <circle id="ringBar" class="ring-bar" cx="100" cy="100" r="88" />
+        </svg>
+        <div class="ring-center">
+          <div id="time" class="time">25:00</div>
+          <div id="segLabel" class="seg-label">Focus</div>
+        </div>
+      </div>
+
+      <button id="activeTask" class="active-task" title="Choose a task">No task selected</button>
+
+      <div class="controls">
+        <button id="resetBtn" class="ctrl" title="Restart this segment (R)">
+          <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>
+        </button>
+        <button id="startBtn" class="ctrl main" title="Start / pause (Space)">Start</button>
+        <button id="skipBtn" class="ctrl" title="Skip to the next segment (S)">
+          <svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM18 5v14"/></svg>
+        </button>
+      </div>
+
+      <div class="cycle">
+        <div id="dots" class="dots"></div>
+        <div id="cycleText" class="muted small"></div>
+      </div>
+    </section>
+
+    <!-- Tasks view -->
+    <section id="view-tasks" class="view">
+      <form id="taskForm" class="task-form">
+        <input id="taskInput" type="text" placeholder="Add a task…" maxlength="200" autocomplete="off" />
+        <input id="taskEst" type="number" min="0" max="99" placeholder="🍅" title="Estimated pomodoros" />
+        <button type="submit" class="btn">Add</button>
+      </form>
+      <p class="muted small">Click a task to work on it. Finished focus sessions count toward the active task.</p>
+      <ul id="taskList" class="task-list"></ul>
+      <details id="doneWrap" class="done-wrap">
+        <summary id="doneSummary">Done</summary>
+        <ul id="doneList" class="task-list"></ul>
+      </details>
+      <div id="todayStats" class="muted small stats"></div>
+    </section>
+
+    <!-- Themes view -->
+    <section id="view-themes" class="view">
+      <div class="theme-tools">
+        <input id="themeSearch" type="search" placeholder="Search themes…" />
+        <select id="themeCategory"></select>
+        <button id="randomTheme" class="btn" title="Pick a random theme">Random</button>
+      </div>
+      <div class="theme-tools">
+        <label class="small">Font
+          <select id="fontSelect">
+            <option value="system">Segoe UI (default)</option>
+            <option value="rounded">Rounded</option>
+            <option value="mono">Monospace</option>
+            <option value="serif">Serif</option>
+            <option value="condensed">Condensed</option>
+            <option value="handwritten">Handwritten</option>
+          </select>
+        </label>
+        <span id="themeCount" class="muted small"></span>
+      </div>
+      <div id="themeGrid" class="theme-grid"></div>
+    </section>
+
+    <!-- Settings view -->
+    <section id="view-settings" class="view">
+      <h3>Timer</h3>
+      <div class="field"><label for="setFocus">Focus (minutes)</label><input id="setFocus" type="number" min="1" max="600" step="1" /></div>
+      <div class="field"><label for="setShort">Short break (minutes)</label><input id="setShort" type="number" min="1" max="600" step="1" /></div>
+      <div class="field"><label for="setLong">Long break (minutes)</label><input id="setLong" type="number" min="1" max="600" step="1" /></div>
+      <div class="field"><label for="setCount">Short breaks before a long break</label><input id="setCount" type="number" min="0" max="50" step="1" /></div>
+      <p id="cyclePreview" class="muted small"></p>
+      <div class="field"><label for="setAutoBreak">Start breaks automatically</label><input id="setAutoBreak" type="checkbox" class="switch" /></div>
+      <div class="field"><label for="setAutoFocus">Start focus automatically after a break</label><input id="setAutoFocus" type="checkbox" class="switch" /></div>
+
+      <h3>Window</h3>
+      <div class="field"><label for="setOnTop">Always on top of other windows</label><input id="setOnTop" type="checkbox" class="switch" /></div>
+
+      <h3>Alerts</h3>
+      <div class="field"><label for="setSound">Play a sound when a segment ends</label><input id="setSound" type="checkbox" class="switch" /></div>
+      <div class="field"><label for="setVolume">Volume</label><input id="setVolume" type="range" min="0" max="1" step="0.05" /></div>
+      <div class="field"><label for="setNotify">Show a Windows notification</label><input id="setNotify" type="checkbox" class="switch" /></div>
+      <div class="field"><button id="testSound" class="btn">Test sound</button></div>
+
+      <h3>Claude (MCP server)</h3>
+      <p class="muted small">Lets Claude add and update your tasks and read your study sessions. Paste one of these into Claude, then restart it.</p>
+      <label class="small">Claude Desktop: add to <code>claude_desktop_config.json</code></label>
+      <pre id="mcpDesktop" class="code"></pre>
+      <button class="btn copy" data-copy="mcpDesktop">Copy</button>
+      <label class="small">Claude Code: run in a terminal</label>
+      <pre id="mcpCode" class="code"></pre>
+      <button class="btn copy" data-copy="mcpCode">Copy</button>
+      <p class="muted small">Data file: <code id="dataFile"></code></p>
+
+      <h3>Keyboard</h3>
+      <p class="muted small">Space start/pause · R restart · S skip · 1/2/3 jump to focus/short/long · T always on top · M mini mode</p>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-view="timer" class="tab active">Timer</button>
+    <button data-view="tasks" class="tab">Tasks</button>
+    <button data-view="themes" class="tab">Themes</button>
+    <button data-view="settings" class="tab">Settings</button>
+  </nav>
+
+  <script src="engine.js"></script>
+  <script src="themes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

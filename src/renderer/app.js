@@ -203,9 +203,66 @@
     };
     const del = el('button', { className: 'del', textContent: '×', title: 'Delete task' });
     del.onclick = () => api.tasks.remove(t.id).then(refreshTasks);
-    li.append(check, body, del);
+    if (t.status === 'done') { li.append(check, body, del); return li; }
+
+    // Open tasks can be reordered: drag the row, or use the arrow buttons.
+    li.dataset.id = t.id;
+    li.draggable = true;
+    const handle = el('span', { className: 'handle', textContent: '⠿', title: 'Drag to reorder' });
+    const up = el('button', { className: 'mv', textContent: '▲', title: 'Move up' });
+    const down = el('button', { className: 'mv', textContent: '▼', title: 'Move down' });
+    up.onclick = () => moveOpen(t.id, -1);
+    down.onclick = () => moveOpen(t.id, 1);
+    li.append(handle, check, body, el('div', { className: 'mv-wrap' }, [up, down]), del);
     return li;
   }
+
+  // Move among open tasks only, skipping over finished ones.
+  function moveOpen(id, delta) {
+    const ids = tasks.filter((t) => t.status !== 'done').map((t) => t.id);
+    const i = ids.indexOf(id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    api.tasks.reorder(ids).then(refreshTasks);
+  }
+
+  // Drag and drop within the open task list.
+  let dragId = null;
+  const list = $('taskList');
+  const clearMarks = () => list.querySelectorAll('.drop-before, .drop-after, .dragging').forEach((n) => n.classList.remove('drop-before', 'drop-after', 'dragging'));
+  list.addEventListener('dragstart', (e) => {
+    const li = e.target.closest('li.task');
+    if (!li || !li.dataset.id) return;
+    dragId = li.dataset.id;
+    li.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragId);
+  });
+  list.addEventListener('dragover', (e) => {
+    if (!dragId) return;
+    const li = e.target.closest('li.task');
+    if (!li || !li.dataset.id) return;
+    e.preventDefault();
+    const r = li.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    list.querySelectorAll('.drop-before, .drop-after').forEach((n) => n.classList.remove('drop-before', 'drop-after'));
+    if (li.dataset.id !== dragId) li.classList.add(after ? 'drop-after' : 'drop-before');
+  });
+  list.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const target = list.querySelector('.drop-before, .drop-after');
+    const id = dragId;
+    if (target && id) {
+      const ids = tasks.filter((t) => t.status !== 'done' && t.id !== id).map((t) => t.id);
+      let at = ids.indexOf(target.dataset.id);
+      if (target.classList.contains('drop-after')) at++;
+      ids.splice(at, 0, id);
+      api.tasks.reorder(ids).then(refreshTasks);
+    }
+    clearMarks(); dragId = null;
+  });
+  list.addEventListener('dragend', () => { clearMarks(); dragId = null; });
 
   function renderTasks() {
     const open = tasks.filter((t) => t.status !== 'done');

@@ -91,7 +91,6 @@ class Store {
         createdAt: nowIso(),
         updatedAt: nowIso(),
         completedAt: null,
-        order: data.tasks.length,
       };
       data.tasks.push(task);
       if (makeActive || !data.activeTaskId) data.activeTaskId = task.id;
@@ -103,7 +102,7 @@ class Store {
     return this.mutate((data) => {
       const task = data.tasks.find((t) => t.id === id);
       if (!task) throw new Error(`No task with id ${id}`);
-      const allowed = ['title', 'notes', 'subject', 'estimatedPomodoros', 'completedPomodoros', 'focusMinutes', 'status', 'dueDate', 'order'];
+      const allowed = ['title', 'notes', 'subject', 'estimatedPomodoros', 'completedPomodoros', 'focusMinutes', 'status', 'dueDate'];
       for (const k of allowed) {
         if (changes[k] === undefined) continue;
         if (k === 'status' && !STATUSES.includes(changes[k])) throw new Error(`status must be one of ${STATUSES.join(', ')}`);
@@ -125,6 +124,53 @@ class Store {
       const [task] = data.tasks.splice(i, 1);
       if (data.activeTaskId === id) data.activeTaskId = null;
       return task;
+    });
+  }
+
+  // ---------- ordering ----------
+  // The order of data.tasks is the order shown in the app (top = first).
+
+  // Put the given tasks in this order. Tasks you don't list keep their places,
+  // and the listed ones fill the slots they already occupy, so reordering only
+  // the open tasks leaves finished ones where they are.
+  reorderTasks(ids) {
+    if (!Array.isArray(ids) || !ids.length) throw new Error('Give a list of task ids');
+    if (new Set(ids).size !== ids.length) throw new Error('Task ids must not repeat');
+    return this.mutate((data) => {
+      const byId = new Map(data.tasks.map((t) => [t.id, t]));
+      for (const id of ids) if (!byId.has(id)) throw new Error(`No task with id ${id}`);
+      const wanted = new Set(ids);
+      const queue = ids.map((id) => byId.get(id));
+      data.tasks = data.tasks.map((t) => (wanted.has(t.id) ? queue.shift() : t));
+      return data.tasks.map((t) => t.id);
+    });
+  }
+
+  // Move one task. Give exactly one of: to ('top' | 'bottom' | 'up' | 'down'),
+  // position (1-based, among all tasks), before (task id) or after (task id).
+  moveTask(id, { to, position, before, after } = {}) {
+    const given = [to, position, before, after].filter((x) => x != null).length;
+    if (given !== 1) throw new Error('Give exactly one of to, position, before or after');
+    return this.mutate((data) => {
+      const from = data.tasks.findIndex((t) => t.id === id);
+      if (from < 0) throw new Error(`No task with id ${id}`);
+      const [task] = data.tasks.splice(from, 1);
+      let i;
+      if (to === 'top') i = 0;
+      else if (to === 'bottom') i = data.tasks.length;
+      else if (to === 'up') i = Math.max(0, from - 1);
+      else if (to === 'down') i = Math.min(data.tasks.length, from + 1);
+      else if (to != null) throw new Error("to must be 'top', 'bottom', 'up' or 'down'");
+      else if (position != null) i = Math.min(data.tasks.length, Math.max(0, Math.round(Number(position)) - 1));
+      else {
+        const ref = before != null ? before : after;
+        if (ref === id) throw new Error('Cannot move a task relative to itself');
+        const r = data.tasks.findIndex((t) => t.id === ref);
+        if (r < 0) throw new Error(`No task with id ${ref}`);
+        i = before != null ? r : r + 1;
+      }
+      data.tasks.splice(i, 0, task);
+      return data.tasks.map((t) => t.id);
     });
   }
 

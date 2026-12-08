@@ -8,7 +8,7 @@ A customizable pomodoro timer for Windows, with a task list that Claude can mana
 - 492 themes: hand-made ones, editor favorites (Dracula, Nord, Solarized, Gruvbox, Catppuccin...) and 12 generated styles across 36 hues. Search, filter, favorite, or pick at random. Six font choices.
 - Always on top (pin button or **T**), using the highest window level so it stays above other apps.
 - Mini mode (**M**) shrinks it to just the time and start button.
-- Tasks: pick the task you're working on and finished focus sessions are credited to it. Every session is logged.
+- Tasks: pick the task you're working on and finished focus sessions are credited to it. Every session is logged. Reorder tasks by dragging or with the arrow buttons.
 - Sound, Windows notification, and taskbar progress when a segment ends.
 - MCP server so Claude can add, update and complete tasks, and read your study sessions and totals.
 
@@ -40,7 +40,7 @@ claude mcp add pomodoro --scope user -e ELECTRON_RUN_AS_NODE=1 -- "C:\Apps\Pomod
 ```
 `ELECTRON_RUN_AS_NODE=1` makes Pomodoro.exe act as plain Node, so you don't need Node installed.
 
-Tools: `list_tasks`, `add_task`, `update_task`, `complete_task`, `delete_task`, `set_active_task`, `list_study_sessions`, `study_summary`, `log_study_session`.
+Tools: `list_tasks`, `add_task`, `update_task`, `reorder_tasks`, `move_task`, `complete_task`, `delete_task`, `set_active_task`, `list_study_sessions`, `study_summary`, `log_study_session`.
 
 The app and the MCP server share `%APPDATA%\Pomodoro\pomodoro-data.json`. The app watches it, so changes from Claude show up right away.
 

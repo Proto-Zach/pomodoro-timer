@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('app', {
     add: (t) => call('tasks:add', t),
     update: (id, c) => call('tasks:update', id, c),
     remove: (id) => call('tasks:delete', id),
+    reorder: (ids) => call('tasks:reorder', ids),
+    move: (id, where) => call('tasks:move', id, where),
     setActive: (id) => call('tasks:setActive', id),
   },
   sessions: {

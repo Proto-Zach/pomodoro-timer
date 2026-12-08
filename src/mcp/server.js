@@ -12,7 +12,7 @@ const { z } = require('zod');
 const { Store, STATUSES } = require('../shared/store.js');
 
 const store = new Store();
-const server = new McpServer({ name: 'pomodoro', version: '0.1.0' });
+const server = new McpServer({ name: 'pomodoro', version: '0.2.0' });
 
 const ok = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] });
 const wrap = (fn) => async (args) => {
@@ -23,7 +23,7 @@ const wrap = (fn) => async (args) => {
 const status = z.enum(STATUSES);
 
 server.registerTool('list_tasks', {
-  description: 'List tasks in the Pomodoro app. Shows which task is active (the one focus time is being credited to), progress in pomodoros and minutes, status and due date.',
+  description: 'List tasks in the Pomodoro app, in the order shown in the app (top first). Shows which task is active (the one focus time is being credited to), progress in pomodoros and minutes, status and due date.',
   inputSchema: {
     status: status.optional().describe('Only tasks with this status'),
     include_done: z.boolean().optional().describe('Include finished tasks (default true)'),
@@ -60,6 +60,22 @@ server.registerTool('update_task', {
   estimatedPomodoros: a.estimated_pomodoros, completedPomodoros: a.completed_pomodoros,
   focusMinutes: a.focus_minutes, dueDate: a.due_date,
 })));
+
+server.registerTool('reorder_tasks', {
+  description: 'Set the order of tasks in the app (first id = top of the list). You can list just some tasks, for example only the open ones: those fill the positions they already hold, in your order, and unlisted tasks stay where they are. Returns the full new order of ids.',
+  inputSchema: { ids: z.array(z.string()).min(1).describe('Task ids in the order you want') },
+}, wrap(({ ids }) => store.reorderTasks(ids)));
+
+server.registerTool('move_task', {
+  description: "Move one task in the list. Give exactly one of: to ('top', 'bottom', 'up', 'down'), position (1 = top), before (another task's id) or after (another task's id). Returns the full new order of ids.",
+  inputSchema: {
+    id: z.string(),
+    to: z.enum(['top', 'bottom', 'up', 'down']).optional(),
+    position: z.number().int().min(1).optional(),
+    before: z.string().optional(),
+    after: z.string().optional(),
+  },
+}, wrap((a) => store.moveTask(a.id, { to: a.to, position: a.position, before: a.before, after: a.after })));
 
 server.registerTool('complete_task', {
   description: 'Mark a task as done.',

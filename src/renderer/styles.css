@@ -108,6 +108,15 @@ select option { background: var(--surface); color: var(--text); }
 .task .del { border: 0; background: transparent; opacity: 0; color: var(--muted); font-size: 16px; }
 .task:hover .del { opacity: 1; }
 .task .del:hover { color: #e81123; }
+.task .handle { cursor: grab; color: var(--muted); font-size: 14px; opacity: 0.5; padding: 0 2px; }
+.task:hover .handle { opacity: 1; }
+.task.dragging { opacity: 0.4; }
+.task.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+.task.drop-after { box-shadow: 0 3px 0 var(--accent); }
+.task .mv-wrap { display: flex; flex-direction: column; opacity: 0; }
+.task:hover .mv-wrap, .task:focus-within .mv-wrap { opacity: 1; }
+.task .mv { border: 0; background: transparent; color: var(--muted); font-size: 9px; line-height: 1; padding: 2px 4px; }
+.task .mv:hover { color: var(--accent); }
 .done-wrap summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 .stats { margin-top: 12px; }
 

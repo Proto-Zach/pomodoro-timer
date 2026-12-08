@@ -37,3 +37,30 @@ test('two store instances (app + MCP) see each other\'s writes', () => {
   b.addTask({ title: 'from claude' });
   assert.deepEqual(a.listTasks().tasks.map((t) => t.title), ['from app', 'from claude']);
 });
+
+test('reorderTasks: listed tasks fill their own slots, others stay put', () => {
+  const s = fresh();
+  const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((title) => s.addTask({ title }));
+  s.updateTask(b.id, { status: 'done' });
+  s.reorderTasks([d.id, a.id, c.id]); // reorder only the open ones
+  assert.deepEqual(s.listTasks().tasks.map((t) => t.title), ['d', 'b', 'a', 'c']);
+  assert.throws(() => s.reorderTasks([a.id, a.id]));
+  assert.throws(() => s.reorderTasks(['nope']));
+});
+
+test('moveTask: top, bottom, up, down, position, before, after', () => {
+  const s = fresh();
+  const [a, b, c] = ['a', 'b', 'c'].map((title) => s.addTask({ title }));
+  const order = () => s.listTasks().tasks.map((t) => t.title).join('');
+  s.moveTask(c.id, { to: 'top' }); assert.equal(order(), 'cab');
+  s.moveTask(c.id, { to: 'bottom' }); assert.equal(order(), 'abc');
+  s.moveTask(c.id, { to: 'up' }); assert.equal(order(), 'acb');
+  s.moveTask(a.id, { to: 'down' }); assert.equal(order(), 'cab');
+  s.moveTask(a.id, { to: 'up' }); s.moveTask(a.id, { to: 'up' }); assert.equal(order(), 'acb');
+  s.moveTask(b.id, { position: 1 }); assert.equal(order(), 'bac');
+  s.moveTask(b.id, { after: c.id }); assert.equal(order(), 'acb');
+  s.moveTask(b.id, { before: a.id }); assert.equal(order(), 'bac');
+  assert.throws(() => s.moveTask(a.id, {}));
+  assert.throws(() => s.moveTask(a.id, { to: 'top', position: 2 }));
+  assert.throws(() => s.moveTask(a.id, { before: a.id }));
+});

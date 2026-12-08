@@ -1,7 +1,7 @@
 {
   "name": "pomodoro-timer",
   "productName": "Pomodoro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Customizable pomodoro timer for Windows",
   "main": "src/main.js",
   "scripts": {

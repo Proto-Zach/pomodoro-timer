@@ -29,5 +29,14 @@ contextBridge.exposeInMainWorld('app', {
     summary: (r) => call('sessions:summary', r),
   },
   mcpPaths: () => call('mcp:paths'),
+  info: () => call('app:info'),
+  changelog: () => call('app:changelog'),
+  openReleases: () => ipcRenderer.send('open:releases'),
+  updates: {
+    check: () => call('update:check'),
+    state: () => call('update:state'),
+    install: () => call('update:install'),
+    onState: (fn) => ipcRenderer.on('update:state', (_e, s) => fn(s)),
+  },
   onDataChanged: (fn) => ipcRenderer.on('data:changed', () => fn()),
 });

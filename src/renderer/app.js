@@ -11,7 +11,7 @@
 
   const prefs = Object.assign({
     theme: DEFAULT_THEME, font: 'system', favorites: [], alwaysOnTop: false,
-    sound: true, volume: 0.6, notify: true,
+    sound: true, volume: 0.6, notify: true, autoUpdate: true, lastSeenVersion: null,
   }, load('prefs', {}));
   const savePrefs = () => save('prefs', prefs);
 
@@ -433,6 +433,84 @@
   document.querySelectorAll('.copy').forEach((b) => {
     b.onclick = () => { api.copy($(b.dataset.copy).textContent); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1200); };
   });
+
+  // ---------- about, updates, what's new ----------
+  // Minimal, safe Markdown for CHANGELOG.md: ## version, ### section, - bullets, plain text.
+  function renderChangelog(md) {
+    const box = $('changelog');
+    box.replaceChildren();
+    let ul = null;
+    let started = false; // skip the file's intro, start at the first version
+    const inline = (text) => {
+      // **bold** and `code` only; everything else stays as plain text.
+      const frag = document.createDocumentFragment();
+      text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach((part) => {
+        if (/^\*\*.+\*\*$/.test(part)) frag.append(el('strong', { textContent: part.slice(2, -2) }));
+        else if (/^`.+`$/.test(part)) frag.append(el('code', { textContent: part.slice(1, -1) }));
+        else if (part) frag.append(part);
+      });
+      return frag;
+    };
+    for (const raw of md.split(/\r?\n/)) {
+      const line = raw.trimEnd();
+      let m;
+      if ((m = line.match(/^## \[?([^\]\s]+)\]?\s*(?:-\s*(.+))?$/))) {
+        ul = null; started = true;
+        const h = el('h4', { textContent: 'Version ' + m[1] });
+        if (m[2]) h.append(el('span', { className: 'date', textContent: m[2] }));
+        box.append(h);
+      } else if (!started) continue;
+      else if ((m = line.match(/^### (.+)$/))) { ul = null; box.append(el('h5', { textContent: m[1] })); }
+      else if ((m = line.match(/^[-*] (.+)$/))) {
+        if (!ul) { ul = el('ul'); box.append(ul); }
+        ul.append(el('li', {}, [inline(m[1])]));
+      } else if (line && !line.startsWith('# ') && !line.startsWith('[')) { ul = null; box.append(el('p', {}, [inline(line)])); }
+    }
+  }
+  let viewBeforeWhatsNew = 'timer';
+  async function showWhatsNew() {
+    viewBeforeWhatsNew = (document.querySelector('.tab.active') || {}).dataset?.view || 'timer';
+    renderChangelog(await api.changelog());
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-whatsnew'));
+  }
+  $('whatsNewBtn').onclick = showWhatsNew;
+  $('whatsNewClose').onclick = () => showView(viewBeforeWhatsNew);
+  $('releasesBtn').onclick = () => api.openReleases();
+
+  const UPDATE_TEXT = {
+    idle: '', dev: 'Updates are off when running from source.', checking: 'Checking for updates…',
+    latest: "You're on the latest version.",
+  };
+  function renderUpdate(st) {
+    let text = UPDATE_TEXT[st.status] || '';
+    if (st.status === 'downloading') text = `Downloading version ${st.version || ''}… ${st.progress || 0}%`;
+    if (st.status === 'ready') text = `Version ${st.version} is ready to install.`;
+    if (st.status === 'error') text = `Couldn't check for updates: ${st.error || 'unknown error'}`;
+    $('updateStatus').textContent = text;
+    $('updateBanner').hidden = st.status !== 'ready';
+    $('updateBannerText').textContent = `Version ${st.version} is ready.`;
+  }
+  api.updates.onState(renderUpdate);
+  $('checkUpdates').onclick = () => api.updates.check().then(renderUpdate);
+  $('updateRestart').onclick = () => {
+    if (engine.running && !confirm('The timer is running. Restart to update anyway?')) return;
+    api.updates.install();
+  };
+  $('setAutoUpdate').checked = prefs.autoUpdate;
+  $('setAutoUpdate').onchange = () => { prefs.autoUpdate = $('setAutoUpdate').checked; savePrefs(); if (prefs.autoUpdate) api.updates.check(); };
+
+  api.info().then((info) => {
+    $('appVersion').textContent = 'v' + info.version;
+    if (info.packaged && prefs.autoUpdate) {
+      setTimeout(() => api.updates.check(), 5000);
+      setInterval(() => prefs.autoUpdate && api.updates.check(), 6 * 60 * 60 * 1000);
+    }
+    if (prefs.lastSeenVersion !== info.version) {
+      prefs.lastSeenVersion = info.version; savePrefs();
+      if (info.packaged) showWhatsNew();
+    }
+  });
+  api.updates.state().then(renderUpdate);
 
   // ---------- keyboard ----------
   document.addEventListener('keydown', (e) => {

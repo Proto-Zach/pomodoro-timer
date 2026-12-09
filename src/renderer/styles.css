@@ -163,3 +163,18 @@ body.compact .icon-btn { height: 28px; width: 30px; }
 
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 20%, transparent); border-radius: 4px; }
+
+/* Updates + What's new */
+.update-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 12px 4px; padding: 6px 10px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 13px; }
+.update-banner[hidden] { display: none; }
+.update-banner .btn { background: var(--on-accent); color: var(--accent); border: 0; font-size: 12px; padding: 4px 10px; }
+body.compact .update-banner { display: none; }
+.whatsnew-head { display: flex; align-items: center; justify-content: space-between; }
+.changelog { user-select: text; font-size: 13px; line-height: 1.45; }
+.changelog h4 { margin: 16px 0 4px; font-size: 15px; color: var(--text); }
+.changelog h4 .date { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
+.changelog h5 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.changelog ul { margin: 0; padding-left: 18px; }
+.changelog li { margin: 2px 0; }
+.changelog p { margin: 4px 0; color: var(--muted); }
+#view-settings label.small { display: block; margin-top: 6px; }

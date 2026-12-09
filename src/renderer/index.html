@@ -21,6 +21,11 @@
     </div>
   </header>
 
+  <div id="updateBanner" class="update-banner" hidden>
+    <span id="updateBannerText"></span>
+    <button id="updateRestart" class="btn">Restart now</button>
+  </div>
+
   <main>
     <!-- Timer view -->
     <section id="view-timer" class="view active">
@@ -57,6 +62,12 @@
         <div id="dots" class="dots"></div>
         <div id="cycleText" class="muted small"></div>
       </div>
+    </section>
+
+    <!-- What's new view -->
+    <section id="view-whatsnew" class="view">
+      <div class="whatsnew-head"><h3>What's new</h3><button id="whatsNewClose" class="btn">Done</button></div>
+      <div id="changelog" class="changelog"></div>
     </section>
 
     <!-- Tasks view -->
@@ -127,6 +138,12 @@
       <pre id="mcpCode" class="code"></pre>
       <button class="btn copy" data-copy="mcpCode">Copy</button>
       <p class="muted small">Data file: <code id="dataFile"></code></p>
+
+      <h3>About</h3>
+      <div class="field"><span>Pomodoro <span id="appVersion"></span></span><button id="whatsNewBtn" class="btn">What's new</button></div>
+      <div class="field"><label for="setAutoUpdate">Download updates automatically</label><input id="setAutoUpdate" type="checkbox" class="switch" /></div>
+      <div class="field"><span id="updateStatus" class="muted small"></span><button id="checkUpdates" class="btn">Check for updates</button></div>
+      <div class="field"><button id="releasesBtn" class="btn">All releases on GitHub</button></div>
 
       <h3>Keyboard</h3>
       <p class="muted small">Space start/pause · R restart · S skip · 1/2/3 jump to focus/short/long · T always on top · M mini mode</p>

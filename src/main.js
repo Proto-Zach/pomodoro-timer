@@ -3,6 +3,24 @@ const path = require('path');
 const fs = require('fs');
 const { Store } = require('./shared/store.js');
 
+const APP_ID = 'com.protozach.pomodoro';
+const RELEASES_URL = 'https://github.com/Proto-Zach/pomodoro-timer/releases';
+
+// Windows: tie notifications and the taskbar to the installed app's shortcut.
+app.setAppUserModelId(APP_ID);
+
+// Only one copy of the app at a time; a second launch focuses the first.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+  process.exit(0);
+}
+app.on('second-instance', () => {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+});
+
 // Keep app data in %APPDATA%\Pomodoro so the MCP server finds the same file.
 const store = new Store();
 let win;
@@ -17,6 +35,7 @@ function createWindow() {
     frame: false,
     backgroundColor: '#1e1e2e',
     title: 'Pomodoro',
+    icon: path.join(__dirname, 'renderer', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -27,7 +46,7 @@ function createWindow() {
   win.setMenu(null);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    if (url.startsWith('https://github.com/Proto-Zach/pomodoro-timer')) shell.openExternal(url);
     return { action: 'deny' };
   });
 }
@@ -59,9 +78,45 @@ const handle = (channel, fn) => ipcMain.handle(channel, async (_e, ...args) => {
   catch (e) { return { ok: false, error: e.message }; }
 });
 
+// ---------- auto-update (GitHub Releases) ----------
+let updater = null;
+let updateState = { status: 'idle', version: null, error: null, progress: 0 };
+function sendUpdate(patch) {
+  updateState = Object.assign({}, updateState, patch);
+  if (win && !win.isDestroyed()) win.webContents.send('update:state', updateState);
+}
+function setupUpdater() {
+  if (!app.isPackaged) return; // nothing to update when running from source
+  try {
+    ({ autoUpdater: updater } = require('electron-updater'));
+  } catch (e) {
+    console.error('electron-updater unavailable', e);
+    return;
+  }
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.on('checking-for-update', () => sendUpdate({ status: 'checking', error: null }));
+  updater.on('update-available', (i) => sendUpdate({ status: 'downloading', version: i.version, progress: 0 }));
+  updater.on('update-not-available', () => sendUpdate({ status: 'latest' }));
+  updater.on('download-progress', (p) => sendUpdate({ status: 'downloading', progress: Math.round(p.percent) }));
+  updater.on('update-downloaded', (i) => sendUpdate({ status: 'ready', version: i.version }));
+  updater.on('error', (e) => sendUpdate({ status: 'error', error: String((e && e.message) || e).split('\n')[0] }));
+}
+async function checkForUpdates() {
+  if (!updater) { sendUpdate({ status: app.isPackaged ? 'error' : 'dev', error: app.isPackaged ? 'Updater not available' : null }); return updateState; }
+  try { await updater.checkForUpdates(); } catch (e) { sendUpdate({ status: 'error', error: String(e.message || e).split('\n')[0] }); }
+  return updateState;
+}
+
+function readChangelog() {
+  try { return fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8'); }
+  catch { return ''; }
+}
+
 app.whenReady().then(() => {
   createWindow();
   watchData();
+  setupUpdater();
 
   // Window controls
   ipcMain.on('win:minimize', () => win.minimize());
@@ -100,6 +155,12 @@ app.whenReady().then(() => {
   handle('sessions:log', (s) => store.logSession(s));
   handle('sessions:summary', (r) => store.summary(r));
   handle('mcp:paths', () => mcpPaths());
+  handle('app:info', () => ({ version: require('../package.json').version, packaged: app.isPackaged, releasesUrl: RELEASES_URL }));
+  handle('app:changelog', () => readChangelog());
+  handle('update:check', () => checkForUpdates());
+  handle('update:state', () => updateState);
+  handle('update:install', () => { if (updater && updateState.status === 'ready') setImmediate(() => updater.quitAndInstall(false, true)); return true; });
+  ipcMain.on('open:releases', () => shell.openExternal(RELEASES_URL));
 });
 
 app.on('window-all-closed', () => app.quit());

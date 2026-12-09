@@ -14,21 +14,42 @@ A customizable pomodoro timer for Windows, with a task list that Claude can mana
 
 Keys: Space start/pause, R restart, S skip, 1/2/3 focus/short/long, T on top, M mini mode.
 
-## Run it
-Download `Pomodoro-<version>-win.zip`, unzip it somewhere permanent (for example `C:\Apps\Pomodoro`), and run `Pomodoro.exe`.
+## Install
+Download **Pomodoro-Setup-x.y.z.exe** from the [latest release](https://github.com/Proto-Zach/pomodoro-timer/releases/latest) and run it. It installs for your user only (no admin needed), adds Start menu and desktop shortcuts, and shows up in Settings > Apps for uninstalling.
 
-From source: `npm install`, `npm run build:mcp`, `npm start`. Build the Windows zip with `npm run dist`.
+The app isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
+
+Pomodoro updates itself: it checks GitHub Releases on launch and every few hours, downloads new versions in the background, and installs them when you restart it. Turn this off in Settings > About. A portable zip is attached to each release too, but it doesn't auto-update.
+
+## Develop
+```
+npm install
+npm run build:mcp   # bundles the MCP server
+npm start           # runs the app from source
+npm test            # unit tests
+npm run dist        # builds the installer (needs Windows, or Wine on Linux)
+```
+
+## Versions and releases
+Versions follow [Semantic Versioning](https://semver.org): MAJOR for breaking changes, MINOR for new features, PATCH for fixes. Every change goes in [CHANGELOG.md](CHANGELOG.md), which is also what the app shows under What's new.
+
+To release:
+1. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md`.
+2. Set `"version"` in `package.json` to the same number (`npm version x.y.z --no-git-tag-version`).
+3. Commit, then tag and push: `git tag vx.y.z && git push origin main vx.y.z`.
+
+The **Release** workflow builds the installer on Windows, uses the changelog section as the patch notes, and publishes the GitHub Release. Installed copies pick it up automatically.
 
 ## Connect Claude
-Open **Settings > Claude (MCP server)** in the app. It shows the exact config with your paths and has Copy buttons.
+Open **Settings > Claude (MCP server)** in the app. It shows the exact config with your paths and has Copy buttons. The paths below assume the default install folder.
 
 Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {
     "pomodoro": {
-      "command": "C:\\Apps\\Pomodoro\\Pomodoro.exe",
-      "args": ["C:\\Apps\\Pomodoro\\resources\\mcp-server.cjs"],
+      "command": "C:\\Users\\you\\AppData\\Local\\Programs\\Pomodoro\\Pomodoro.exe",
+      "args": ["C:\\Users\\you\\AppData\\Local\\Programs\\Pomodoro\\resources\\mcp-server.cjs"],
       "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
@@ -36,7 +57,7 @@ Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`):
 ```
 Claude Code:
 ```
-claude mcp add pomodoro --scope user -e ELECTRON_RUN_AS_NODE=1 -- "C:\Apps\Pomodoro\Pomodoro.exe" "C:\Apps\Pomodoro\resources\mcp-server.cjs"
+claude mcp add pomodoro --scope user -e ELECTRON_RUN_AS_NODE=1 -- "%LOCALAPPDATA%\Programs\Pomodoro\Pomodoro.exe" "%LOCALAPPDATA%\Programs\Pomodoro\resources\mcp-server.cjs"
 ```
 `ELECTRON_RUN_AS_NODE=1` makes Pomodoro.exe act as plain Node, so you don't need Node installed.
 

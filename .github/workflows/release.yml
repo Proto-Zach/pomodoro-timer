@@ -1,47 +1,70 @@
 name: Release
-# Push a tag like v1.2.3 to build the Windows installer and publish a GitHub Release.
-# The installed app's auto-updater reads latest.yml from the newest release.
+# Publishes a GitHub Release whenever main has a package.json version that hasn't
+# been released yet. To release: bump "version", add a CHANGELOG.md section, push to main.
+# The release creates the vX.Y.Z tag. Installed apps update from the newest release.
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
 
-      - name: Check the tag matches package.json
-        shell: bash
-        run: |
-          v=$(node -p "require('./package.json').version")
-          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1
-          fi
-
-      - name: Build installer
-        run: npm run dist
-
-      - name: Patch notes from CHANGELOG.md
-        shell: bash
-        run: node scripts/release-notes.js "${GITHUB_REF_NAME#v}" > notes.md
-
-      - name: Publish GitHub Release
+      - name: Is this version already released?
+        id: version
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "Pomodoro $GITHUB_REF_NAME" \
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "v$v is already released, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.skip == 'false'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.version.outputs.skip == 'false'
+        run: npm ci
+      - if: steps.version.outputs.skip == 'false'
+        run: npm test
+
+      - name: Patch notes from CHANGELOG.md
+        if: steps.version.outputs.skip == 'false'
+        shell: bash
+        run: node scripts/release-notes.js "${{ steps.version.outputs.version }}" > notes.md
+
+      - name: Build installer
+        if: steps.version.outputs.skip == 'false'
+        run: npm run dist
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.skip == 'false'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          gh release create "v$v" \
+            --target "$GITHUB_SHA" \
+            --title "Pomodoro v$v" \
             --notes-file notes.md \
             dist/Pomodoro-Setup-*.exe \
             dist/Pomodoro-Setup-*.exe.blockmap \

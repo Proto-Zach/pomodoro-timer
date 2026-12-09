@@ -36,9 +36,9 @@ Versions follow [Semantic Versioning](https://semver.org): MAJOR for breaking ch
 To release:
 1. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md`.
 2. Set `"version"` in `package.json` to the same number (`npm version x.y.z --no-git-tag-version`).
-3. Commit, then tag and push: `git tag vx.y.z && git push origin main vx.y.z`.
+3. Commit and push to `main`.
 
-The **Release** workflow builds the installer on Windows, uses the changelog section as the patch notes, and publishes the GitHub Release. Installed copies pick it up automatically.
+When `package.json` has a version that isn't released yet, the **Release** workflow builds the installer on Windows, uses the changelog section as the patch notes, creates the `vx.y.z` tag, and publishes the GitHub Release. Installed copies pick it up automatically.
 
 ## Connect Claude
 Open **Settings > Claude (MCP server)** in the app. It shows the exact config with your paths and has Copy buttons. The paths below assume the default install folder.

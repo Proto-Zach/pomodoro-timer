@@ -10,4 +10,4 @@ if (start < 0) { console.error(`No CHANGELOG.md entry for ${version}`); process.
 let end = lines.findIndex((l, i) => i > start && /^## /.test(l));
 if (end < 0) end = lines.length;
 const body = lines.slice(start + 1, end).join('\n').trim();
-process.stdout.write(body + '\n\n---\nInstall: download **Pomodoro-Setup-' + version + '.exe** below and run it. Already installed? The app updates itself.\n');
+process.stdout.write(body + '\n\n---\nInstall: download **Pomo-Setup-' + version + '.exe** below and run it. Already installed? The app updates itself.\n');

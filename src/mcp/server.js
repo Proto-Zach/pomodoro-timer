@@ -1,9 +1,9 @@
-// Pomodoro MCP server (stdio). Lets Claude manage your task list and read your
+// Pomo MCP server (stdio). Lets Claude manage your task list and read your
 // study sessions. It shares the same data file as the desktop app, so the app
 // updates live when Claude changes something.
 //
 // Run with Node:      node server.cjs
-// Or with the app:    set ELECTRON_RUN_AS_NODE=1 and run Pomodoro.exe server.cjs
+// Or with the app:    set ELECTRON_RUN_AS_NODE=1 and run Pomo.exe server.cjs
 // The app's Settings > Claude (MCP) panel shows the exact config to paste.
 
 const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
@@ -12,7 +12,7 @@ const { z } = require('zod');
 const { Store, STATUSES } = require('../shared/store.js');
 
 const store = new Store();
-const server = new McpServer({ name: 'pomodoro', version: '0.2.0' });
+const server = new McpServer({ name: 'pomo', version: '1.1.0' });
 
 const ok = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] });
 const wrap = (fn) => async (args) => {
@@ -23,7 +23,7 @@ const wrap = (fn) => async (args) => {
 const status = z.enum(STATUSES);
 
 server.registerTool('list_tasks', {
-  description: 'List tasks in the Pomodoro app, in the order shown in the app (top first). Shows which task is active (the one focus time is being credited to), progress in pomodoros and minutes, status and due date.',
+  description: 'List tasks in Pomo, in the order shown in the app (top first). Shows which task is active (the one focus time is being credited to), progress in pomodoros and minutes, status and due date.',
   inputSchema: {
     status: status.optional().describe('Only tasks with this status'),
     include_done: z.boolean().optional().describe('Include finished tasks (default true)'),
@@ -31,7 +31,7 @@ server.registerTool('list_tasks', {
 }, wrap(({ status: s, include_done }) => store.listTasks({ status: s, includeDone: include_done !== false })));
 
 server.registerTool('add_task', {
-  description: 'Add a task (for example a study topic or assignment) to the Pomodoro app.',
+  description: 'Add a task (for example a study topic or assignment) to Pomo.',
   inputSchema: {
     title: z.string().min(1),
     notes: z.string().optional(),
@@ -127,7 +127,7 @@ server.registerTool('log_study_session', {
 
 async function main() {
   await server.connect(new StdioServerTransport());
-  console.error(`Pomodoro MCP server running. Data file: ${store.file}`);
+  console.error(`Pomo MCP server running. Data file: ${store.file}`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

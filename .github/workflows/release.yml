@@ -64,9 +64,9 @@ jobs:
           v="${{ steps.version.outputs.version }}"
           gh release create "v$v" \
             --target "$GITHUB_SHA" \
-            --title "Pomodoro v$v" \
+            --title "Pomo v$v" \
             --notes-file notes.md \
-            dist/Pomodoro-Setup-*.exe \
-            dist/Pomodoro-Setup-*.exe.blockmap \
+            dist/Pomo-Setup-*.exe \
+            dist/Pomo-Setup-*.exe.blockmap \
             dist/latest.yml \
-            dist/Pomodoro-*-portable.zip
+            dist/Pomo-*-portable.zip

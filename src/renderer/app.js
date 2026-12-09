@@ -1,4 +1,4 @@
-/* global Pomodoro, PomodoroThemes */
+/* global Pomodoro, PomodoroThemes, PomoLogo */
 (function () {
   const { PomodoroEngine, DEFAULT_SETTINGS, formatTime } = Pomodoro;
   const { THEMES, CATEGORIES, DEFAULT_THEME } = PomodoroThemes;
@@ -116,7 +116,7 @@
     $('cycleText').textContent = `Next: ${LABELS[next].toLowerCase()} · ${engine.totalFocusDone} focus session${engine.totalFocusDone === 1 ? '' : 's'} total`;
 
     const title = `${formatTime(remaining)} · ${LABELS[seg]}`;
-    if (title !== lastTitle) { api.setTitle(engine.running ? title : 'Pomodoro'); lastTitle = title; }
+    if (title !== lastTitle) { api.setTitle(engine.running ? title : 'Pomo'); lastTitle = title; }
     api.setProgress(engine.running || p > 0 ? p : -1, engine.running ? 'normal' : 'paused');
   }
 
@@ -328,6 +328,25 @@
     s.setProperty('--on-short', onColor(t.short));
     s.setProperty('--on-long', onColor(t.long));
     document.querySelectorAll('.theme-card').forEach((c) => c.classList.toggle('selected', c.dataset.id === t.id));
+    paintLogo(t);
+  }
+
+  // The snake logo takes the theme's colours: in the title bar, and as the window/taskbar icon.
+  let iconTimer = null;
+  function paintLogo(t) {
+    const colors = PomoLogo.themeColors(t);
+    $('logo').innerHTML = PomoLogo.svg(colors, { paper: false, id: 'tb' });
+    clearTimeout(iconTimer);
+    iconTimer = setTimeout(() => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 256;
+        c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+        api.setIcon(c.toDataURL('image/png'));
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PomoLogo.svg(colors, { id: 'ic' }));
+    }, 150);
   }
 
   function applyFont(f) {
@@ -424,9 +443,9 @@
   async function fillMcp() {
     try {
       const p = await api.mcpPaths();
-      const desktop = { mcpServers: { pomodoro: { command: p.exe, args: [p.script], env: { ELECTRON_RUN_AS_NODE: '1' } } } };
+      const desktop = { mcpServers: { pomo: { command: p.exe, args: [p.script], env: { ELECTRON_RUN_AS_NODE: '1' } } } };
       $('mcpDesktop').textContent = JSON.stringify(desktop, null, 2);
-      $('mcpCode').textContent = `claude mcp add pomodoro --scope user -e ELECTRON_RUN_AS_NODE=1 -- "${p.exe}" "${p.script}"`;
+      $('mcpCode').textContent = `claude mcp add pomo --scope user -e ELECTRON_RUN_AS_NODE=1 -- "${p.exe}" "${p.script}"`;
       $('dataFile').textContent = p.dataFile;
     } catch (e) { console.error(e); }
   }

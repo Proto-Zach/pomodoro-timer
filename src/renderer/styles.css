@@ -31,6 +31,9 @@ code { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 0.85em; wor
 
 /* Title bar */
 .titlebar { display: flex; align-items: center; justify-content: space-between; height: 34px; padding-left: 12px; -webkit-app-region: drag; flex-shrink: 0; }
+.brand { display: flex; align-items: center; gap: 7px; }
+.logo { width: 18px; height: 18px; display: block; }
+.logo svg { width: 100%; height: 100%; display: block; }
 .app-name { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; opacity: 0.8; }
 .win-buttons { display: flex; -webkit-app-region: no-drag; }
 .icon-btn { width: 38px; height: 34px; border: 0; background: transparent; display: grid; place-items: center; opacity: 0.75; }

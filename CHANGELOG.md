@@ -1,6 +1,19 @@
 # Changelog
 
-All notable changes to Pomodoro are listed here. Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH.
+All notable changes to Pomo (called Pomodoro before 1.1.0) are listed here. Versions follow [Semantic Versioning](https://semver.org): MAJOR.MINOR.PATCH.
+
+## [1.1.0] - 2026-12-09
+
+Pomodoro is now **Pomo**, with a new logo.
+
+### Added
+- New logo: the Pomodoroborus, a cut-paper snake looping in a figure eight and biting its own tail. The big loop is focus and the small loop is your break.
+- The logo takes the colors of your theme. It shows in the title bar, and the window and taskbar icon repaint when you switch themes. The installer, Start menu and desktop shortcut use the gold version.
+
+### Changed
+- Renamed to Pomo everywhere: window, installer, shortcuts, and Settings > Apps.
+- Your tasks, study sessions, settings and theme move over to the new name on first launch.
+- The MCP server is now called `pomo`. If you set it up before, copy the new config from Settings > Claude (MCP server).
 
 ## [1.0.0] - 2026-12-08
 

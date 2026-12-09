@@ -1,18 +1,19 @@
 {
-  "name": "pomodoro-timer",
-  "productName": "Pomodoro",
-  "version": "1.0.0",
-  "description": "Customizable pomodoro timer for Windows",
+  "name": "pomo",
+  "productName": "Pomo",
+  "version": "1.1.0",
+  "description": "Pomo: a customizable pomodoro timer for Windows",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "dist": "npm run build:mcp && electron-builder --win --publish never",
-    "build:mcp": "esbuild src/mcp/server.js --bundle --platform=node --target=node20 --format=cjs --outfile=build/mcp-server.cjs"
+    "build:mcp": "esbuild src/mcp/server.js --bundle --platform=node --target=node20 --format=cjs --outfile=build/mcp-server.cjs",
+    "icons": "electron scripts/make-icons.js"
   },
   "build": {
     "appId": "com.protozach.pomodoro",
-    "productName": "Pomodoro",
+    "productName": "Pomo",
     "copyright": "Copyright © 2026 Zach",
     "directories": {
       "buildResources": "build-resources"
@@ -45,7 +46,7 @@
         }
       ],
       "icon": "build-resources/icon.ico",
-      "artifactName": "Pomodoro-${version}-win-${arch}-portable.${ext}"
+      "artifactName": "Pomo-${version}-win-${arch}-portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -53,11 +54,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Pomodoro",
-      "uninstallDisplayName": "Pomodoro",
+      "shortcutName": "Pomo",
+      "uninstallDisplayName": "Pomo",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Pomodoro-Setup-${version}.exe"
+      "artifactName": "Pomo-Setup-${version}.exe"
     },
     "publish": [
       {
@@ -66,7 +67,8 @@
         "repo": "pomodoro-timer",
         "releaseType": "release"
       }
-    ]
+    ],
+    "executableName": "Pomo"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

@@ -1,10 +1,25 @@
-const { app, BrowserWindow, ipcMain, Notification, clipboard, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, clipboard, shell, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { Store } = require('./shared/store.js');
+const { Store, appDataRoot, OLD_DIR_NAME } = require('./shared/store.js');
 
 const APP_ID = 'com.protozach.pomodoro';
 const RELEASES_URL = 'https://github.com/Proto-Zach/pomodoro-timer/releases';
+
+// Pomo used to be called Pomodoro. Bring its settings, theme and window state along
+// (Chromium's Local Storage lives in the userData folder) the first time Pomo starts.
+function migrateUserData() {
+  try {
+    const target = app.getPath('userData');
+    const old = path.join(appDataRoot(), OLD_DIR_NAME);
+    if (fs.existsSync(path.join(target, 'Local Storage')) || !fs.existsSync(path.join(old, 'Local Storage'))) return;
+    fs.mkdirSync(target, { recursive: true });
+    fs.cpSync(path.join(old, 'Local Storage'), path.join(target, 'Local Storage'), { recursive: true, filter: (src) => !/LOCK$/i.test(src) });
+  } catch (e) {
+    console.error('Settings migration failed', e);
+  }
+}
+migrateUserData();
 
 // Windows: tie notifications and the taskbar to the installed app's shortcut.
 app.setAppUserModelId(APP_ID);
@@ -21,7 +36,7 @@ app.on('second-instance', () => {
   win.focus();
 });
 
-// Keep app data in %APPDATA%\Pomodoro so the MCP server finds the same file.
+// Keep app data in %APPDATA%\Pomo so the MCP server finds the same file.
 const store = new Store();
 let win;
 let normalBounds = null;
@@ -34,7 +49,7 @@ function createWindow() {
     minHeight: 120,
     frame: false,
     backgroundColor: '#1e1e2e',
-    title: 'Pomodoro',
+    title: 'Pomo',
     icon: path.join(__dirname, 'renderer', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -138,8 +153,17 @@ app.whenReady().then(() => {
   });
   ipcMain.on('win:progress', (_e, p, mode) => win.setProgressBar(p, { mode: mode || 'normal' }));
   ipcMain.on('win:title', (_e, t) => win.setTitle(t));
+  // The window and taskbar icon follow the theme: the renderer paints the logo and sends a PNG.
+  let themedIcon = null;
+  ipcMain.on('win:icon', (_e, dataUrl) => {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > 2_000_000) return;
+    const img = nativeImage.createFromDataURL(dataUrl);
+    if (img.isEmpty()) return;
+    themedIcon = img;
+    win.setIcon(img);
+  });
   ipcMain.on('notify', (_e, title, body) => {
-    if (Notification.isSupported()) new Notification({ title, body, silent: true }).show();
+    if (Notification.isSupported()) new Notification({ title, body, silent: true, icon: themedIcon || undefined }).show();
     if (!win.isFocused()) win.flashFrame(true);
   });
   ipcMain.on('clipboard', (_e, text) => clipboard.writeText(String(text)));

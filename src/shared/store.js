@@ -8,15 +8,41 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 
-const APP_DIR_NAME = 'Pomodoro';
-const FILE_NAME = 'pomodoro-data.json';
+const APP_DIR_NAME = 'Pomo';
+const FILE_NAME = 'pomo-data.json';
+// Before v1.1.0 the app was called Pomodoro and kept its data here.
+const OLD_DIR_NAME = 'Pomodoro';
+const OLD_FILE_NAME = 'pomodoro-data.json';
 const STATUSES = ['todo', 'in_progress', 'done'];
 
+function appDataRoot() {
+  if (process.platform === 'win32') return process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Application Support');
+  return process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+}
+
 function defaultDataDir() {
+  if (process.env.POMO_DATA_DIR) return process.env.POMO_DATA_DIR;
   if (process.env.POMODORO_DATA_DIR) return process.env.POMODORO_DATA_DIR;
-  if (process.platform === 'win32') return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), APP_DIR_NAME);
-  if (process.platform === 'darwin') return path.join(os.homedir(), 'Library', 'Application Support', APP_DIR_NAME);
-  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), APP_DIR_NAME);
+  return path.join(appDataRoot(), APP_DIR_NAME);
+}
+
+// Copy tasks and sessions from the old Pomodoro folder the first time Pomo runs.
+function migrateOldData(dir) {
+  const file = path.join(dir, FILE_NAME);
+  if (fs.existsSync(file)) return false;
+  const candidates = [path.join(dir, OLD_FILE_NAME), path.join(appDataRoot(), OLD_DIR_NAME, OLD_FILE_NAME)];
+  for (const old of candidates) {
+    if (!fs.existsSync(old)) continue;
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.copyFileSync(old, file);
+      return true;
+    } catch (e) {
+      console.error('Could not copy old data from', old, e);
+    }
+  }
+  return false;
 }
 
 function emptyData() {
@@ -27,9 +53,10 @@ const newId = (prefix) => `${prefix}_${crypto.randomBytes(5).toString('hex')}`;
 const nowIso = () => new Date().toISOString();
 
 class Store {
-  constructor(dir = defaultDataDir()) {
+  constructor(dir = defaultDataDir(), { migrate = true } = {}) {
     this.dir = dir;
     this.file = path.join(dir, FILE_NAME);
+    if (migrate) migrateOldData(dir);
   }
 
   read() {
@@ -255,4 +282,4 @@ class Store {
   }
 }
 
-module.exports = { Store, defaultDataDir, STATUSES, FILE_NAME };
+module.exports = { Store, defaultDataDir, migrateOldData, appDataRoot, STATUSES, FILE_NAME, OLD_DIR_NAME, OLD_FILE_NAME };

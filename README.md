@@ -1,6 +1,8 @@
-# Pomodoro
+# Pomo
 
-A customizable pomodoro timer for Windows, with a task list that Claude can manage through MCP.
+<img src="build-resources/icon.png" width="96" alt="Pomo logo">
+
+Pomo (from *pomo d'oro*, the golden apple that gave the tomato and the pomodoro their name) is a customizable pomodoro timer for Windows, with a task list that Claude can manage through MCP.
 
 ## Features
 - Set focus, short break and long break lengths, and how many short breaks come before a long break.
@@ -15,11 +17,14 @@ A customizable pomodoro timer for Windows, with a task list that Claude can mana
 Keys: Space start/pause, R restart, S skip, 1/2/3 focus/short/long, T on top, M mini mode.
 
 ## Install
-Download **Pomodoro-Setup-x.y.z.exe** from the [latest release](https://github.com/Proto-Zach/pomodoro-timer/releases/latest) and run it. It installs for your user only (no admin needed), adds Start menu and desktop shortcuts, and shows up in Settings > Apps for uninstalling.
+Download **Pomo-Setup-x.y.z.exe** from the [latest release](https://github.com/Proto-Zach/pomodoro-timer/releases/latest) and run it. It installs for your user only (no admin needed), adds Start menu and desktop shortcuts, and shows up in Settings > Apps for uninstalling.
 
 The app isn't code-signed yet, so Windows SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**.
 
-Pomodoro updates itself: it checks GitHub Releases on launch and every few hours, downloads new versions in the background, and installs them when you restart it. Turn this off in Settings > About. A portable zip is attached to each release too, but it doesn't auto-update.
+Pomo updates itself: it checks GitHub Releases on launch and every few hours, downloads new versions in the background, and installs them when you restart it. Turn this off in Settings > About. A portable zip is attached to each release too, but it doesn't auto-update.
+
+## The logo
+The snake is drawn in code (`src/renderer/logo.js`) so it can follow the active theme: the big loop uses the theme's focus color, the small loop its short-break color, and the bands its long-break color. `npm run icons` renders the fixed gold version into `build-resources/` for the installer and shortcuts.
 
 ## Develop
 ```
@@ -47,9 +52,9 @@ Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {
-    "pomodoro": {
-      "command": "C:\\Users\\you\\AppData\\Local\\Programs\\Pomodoro\\Pomodoro.exe",
-      "args": ["C:\\Users\\you\\AppData\\Local\\Programs\\Pomodoro\\resources\\mcp-server.cjs"],
+    "pomo": {
+      "command": "C:\\Users\\you\\AppData\\Local\\Programs\\Pomo\\Pomo.exe",
+      "args": ["C:\\Users\\you\\AppData\\Local\\Programs\\Pomo\\resources\\mcp-server.cjs"],
       "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
@@ -57,13 +62,13 @@ Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json`):
 ```
 Claude Code:
 ```
-claude mcp add pomodoro --scope user -e ELECTRON_RUN_AS_NODE=1 -- "%LOCALAPPDATA%\Programs\Pomodoro\Pomodoro.exe" "%LOCALAPPDATA%\Programs\Pomodoro\resources\mcp-server.cjs"
+claude mcp add pomo --scope user -e ELECTRON_RUN_AS_NODE=1 -- "%LOCALAPPDATA%\Programs\Pomo\Pomo.exe" "%LOCALAPPDATA%\Programs\Pomo\resources\mcp-server.cjs"
 ```
-`ELECTRON_RUN_AS_NODE=1` makes Pomodoro.exe act as plain Node, so you don't need Node installed.
+`ELECTRON_RUN_AS_NODE=1` makes Pomo.exe act as plain Node, so you don't need Node installed.
 
 Tools: `list_tasks`, `add_task`, `update_task`, `reorder_tasks`, `move_task`, `complete_task`, `delete_task`, `set_active_task`, `list_study_sessions`, `study_summary`, `log_study_session`.
 
-The app and the MCP server share `%APPDATA%\Pomodoro\pomodoro-data.json`. The app watches it, so changes from Claude show up right away.
+The app and the MCP server share `%APPDATA%\Pomo\pomo-data.json`. The app watches it, so changes from Claude show up right away.
 
 ## Layout
 - `src/main.js` window, always-on-top, IPC, file watching

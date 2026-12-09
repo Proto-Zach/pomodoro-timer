@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('app', {
   setCompact: (on) => ipcRenderer.send('win:compact', on),
   setProgress: (p, mode) => ipcRenderer.send('win:progress', p, mode),
   setTitle: (t) => ipcRenderer.send('win:title', t),
+  setIcon: (dataUrl) => ipcRenderer.send('win:icon', dataUrl),
   notify: (title, body) => ipcRenderer.send('notify', title, body),
   copy: (text) => ipcRenderer.send('clipboard', text),
   tasks: {

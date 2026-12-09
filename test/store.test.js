@@ -64,3 +64,24 @@ test('moveTask: top, bottom, up, down, position, before, after', () => {
   assert.throws(() => s.moveTask(a.id, { to: 'top', position: 2 }));
   assert.throws(() => s.moveTask(a.id, { before: a.id }));
 });
+
+test('first run after the rename copies data from the old Pomodoro folder', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pomo-root-'));
+  const oldDir = path.join(root, 'Pomodoro');
+  fs.mkdirSync(oldDir);
+  const old = new Store(oldDir, { migrate: false });
+  old.file = path.join(oldDir, 'pomodoro-data.json');
+  old.addTask({ title: 'carried over' });
+  const prev = process.env.XDG_CONFIG_HOME, prevA = process.env.APPDATA;
+  process.env.XDG_CONFIG_HOME = root; process.env.APPDATA = root;
+  try {
+    const { migrateOldData } = require('../src/shared/store.js');
+    const newDir = path.join(root, 'Pomo');
+    assert.equal(migrateOldData(newDir), true);
+    const s = new Store(newDir);
+    assert.deepEqual(s.listTasks().tasks.map((t) => t.title), ['carried over']);
+    assert.equal(migrateOldData(newDir), false); // only once
+  } finally {
+    process.env.XDG_CONFIG_HOME = prev; process.env.APPDATA = prevA;
+  }
+});

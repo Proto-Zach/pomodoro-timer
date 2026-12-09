@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:" />
-  <title>Pomodoro</title>
+  <title>Pomo</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-segment="focus">
   <header class="titlebar">
-    <span class="app-name">Pomodoro</span>
+    <span class="brand"><span id="logo" class="logo" aria-hidden="true"></span><span class="app-name">Pomo</span></span>
     <div class="win-buttons">
       <button id="pinBtn" class="icon-btn" title="Keep on top of other windows (T)" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>
@@ -140,7 +140,7 @@
       <p class="muted small">Data file: <code id="dataFile"></code></p>
 
       <h3>About</h3>
-      <div class="field"><span>Pomodoro <span id="appVersion"></span></span><button id="whatsNewBtn" class="btn">What's new</button></div>
+      <div class="field"><span>Pomo <span id="appVersion"></span></span><button id="whatsNewBtn" class="btn">What's new</button></div>
       <div class="field"><label for="setAutoUpdate">Download updates automatically</label><input id="setAutoUpdate" type="checkbox" class="switch" /></div>
       <div class="field"><span id="updateStatus" class="muted small"></span><button id="checkUpdates" class="btn">Check for updates</button></div>
       <div class="field"><button id="releasesBtn" class="btn">All releases on GitHub</button></div>
@@ -159,6 +159,7 @@
 
   <script src="engine.js"></script>
   <script src="themes.js"></script>
+  <script src="logo.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
